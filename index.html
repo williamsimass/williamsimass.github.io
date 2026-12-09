@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DraftIQ — smarter League of Legends drafts</title>
+    <meta
+      name="description"
+      content="DraftIQ is a lightweight Windows companion for League of Legends champion select: live draft tracking, champion suggestions with clear reasons and builds adapted to the enemy team."
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <meta property="og:title" content="DraftIQ — smarter League of Legends drafts" />
+    <meta property="og:image" content="assets/draft.png" />
+    <style>
+      @font-face {
+        font-family: "Jakarta";
+        src: url("assets/jakarta.woff2") format("woff2");
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      :root {
+        --shell: #e4e6ea;
+        --panel: #f2f3f5;
+        --ink: #12141a;
+        --muted: #6b7280;
+        --faint: #9ca3af;
+        --lol: #2563eb;
+        --lol-deep: #1d4ed8;
+        --cs: #f97316;
+        --card: 0 1px 2px rgb(16 24 40 / 0.04), 0 10px 28px -14px rgb(16 24 40 / 0.18);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: "Jakarta", ui-sans-serif, system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--shell);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.55;
+      }
+      [data-lang="en"] .pt, [data-lang="pt"] .en { display: none !important; }
+      a { color: inherit; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+      /* Barra superior */
+      nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: rgb(228 230 234 / 0.8); }
+      nav .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+      .brand img { width: 32px; height: 32px; border-radius: 9px; }
+      nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; font-weight: 600; color: #3b3f4a; }
+      nav .links a { text-decoration: none; }
+      nav .links a:hover { color: var(--ink); }
+      .lang { display: inline-flex; background: #fff; border-radius: 999px; padding: 3px; box-shadow: var(--card); }
+      .lang button { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; color: var(--muted); }
+      .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+      /* Banner */
+      .hero {
+        position: relative; overflow: hidden; margin-top: 12px; border-radius: 28px; color: #fff;
+        background: linear-gradient(135deg, #2f6bf2, var(--lol-deep)); box-shadow: var(--card); padding: 64px 56px 56px; min-height: 380px;
+      }
+      .hero svg.noise { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .hero .shield { position: absolute; right: 64px; bottom: -26px; transform: rotate(-14deg); filter: drop-shadow(0 22px 28px rgb(0 0 0 / 0.28)); }
+      .hero h1 { position: relative; margin: 0; font-size: clamp(38px, 5.4vw, 60px); line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; text-transform: uppercase; max-width: 620px; }
+      .hero p { position: relative; max-width: 520px; font-size: 17px; color: rgb(255 255 255 / 0.88); margin: 18px 0 30px; }
+      .actions { position: relative; display: flex; flex-wrap: wrap; gap: 12px; }
+      .btn { display: inline-flex; align-items: center; gap: 9px; border-radius: 999px; padding: 12px 22px; font-weight: 700; font-size: 14px; text-decoration: none; border: 0; font-family: inherit; }
+      .btn.dark { background: #141a2e; color: #fff; }
+      .btn.dark[aria-disabled="true"] { opacity: 0.92; cursor: default; }
+      .btn.light { background: rgb(255 255 255 / 0.16); color: #fff; }
+      .btn.light:hover { background: rgb(255 255 255 / 0.24); }
+      .badge { font-size: 11px; font-weight: 700; background: rgb(255 255 255 / 0.18); padding: 3px 8px; border-radius: 999px; }
+
+      /* Print do app */
+      .shot { margin: -36px auto 0; position: relative; max-width: 980px; padding: 0 24px; }
+      .shot img { width: 100%; display: block; border-radius: 26px; box-shadow: 0 40px 80px -30px rgb(15 23 42 / 0.55); }
+
+      section { padding: 88px 0 0; }
+      .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lol); }
+      h2 { margin: 8px 0 12px; font-size: clamp(28px, 3.4vw, 38px); line-height: 1.1; letter-spacing: -0.03em; font-weight: 800; }
+      .lead { color: var(--muted); font-size: 16px; max-width: 640px; margin: 0; }
+
+      .grid { display: grid; gap: 16px; margin-top: 32px; }
+      .g4 { grid-template-columns: repeat(4, 1fr); }
+      .g3 { grid-template-columns: repeat(3, 1fr); }
+      .g2 { grid-template-columns: repeat(2, 1fr); }
+      .card { background: #fff; border-radius: 22px; padding: 24px; box-shadow: var(--card); }
+      .card .ico { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--panel); font-size: 20px; }
+      .card h3 { margin: 16px 0 6px; font-size: 16px; letter-spacing: -0.01em; }
+      .card p { margin: 0; color: var(--muted); font-size: 14px; }
+      .card.cs .ico { background: rgb(249 115 22 / 0.12); }
+      .chip { display: inline-block; margin-top: 14px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); }
+      .chip.cs { background: rgb(249 115 22 / 0.12); color: #c2410c; }
+
+      .steps { counter-reset: s; }
+      .step { position: relative; padding-left: 58px; }
+      .step::before { counter-increment: s; content: counter(s); position: absolute; left: 24px; top: 24px; width: 24px; height: 24px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+
+      .rows { display: grid; gap: 10px; margin-top: 28px; }
+      .row { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 18px; padding: 16px 20px; box-shadow: var(--card); }
+      .row b { font-size: 14px; }
+      .row span { display: block; color: var(--muted); font-size: 13px; }
+      .row .tog { margin-left: auto; flex-shrink: 0; width: 40px; height: 22px; border-radius: 999px; background: var(--ink); position: relative; }
+      .row .tog::after { content: ""; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 999px; background: #fff; }
+
+      .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
+      .pics img { width: 100%; border-radius: 20px; box-shadow: var(--card); display: block; }
+
+      .policy { background: #fff; border-radius: 22px; padding: 32px; box-shadow: var(--card); margin-top: 28px; font-size: 14px; color: #3b3f4a; }
+      .policy h3 { margin: 22px 0 6px; font-size: 15px; color: var(--ink); }
+      .policy h3:first-child { margin-top: 0; }
+      .policy p, .policy ul { margin: 0 0 6px; }
+
+      footer { margin-top: 96px; padding: 32px 0 48px; border-top: 1px solid rgb(18 20 26 / 0.08); font-size: 12px; color: var(--muted); }
+      footer .wrap { display: grid; gap: 10px; }
+
+      @media (max-width: 900px) {
+        .g4 { grid-template-columns: 1fr 1fr; }
+        .g3, .g2, .pics { grid-template-columns: 1fr; }
+        .hero { padding: 44px 28px 120px; }
+        .hero .shield { right: 18px; width: 120px; height: 140px; }
+        nav .links { display: none; }
+        .lang { margin-left: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="wrap">
+        <a class="brand" href="#top"><img src="assets/icon-128.png" alt="" />DraftIQ</a>
+        <div class="links">
+          <a href="#features"><span class="en">Features</span><span class="pt">Recursos</span></a>
+          <a href="#how"><span class="en">How it works</span><span class="pt">Como funciona</span></a>
+          <a href="#fair-play">Fair play</a>
+          <a href="#privacy"><span class="en">Privacy</span><span class="pt">Privacidade</span></a>
+        </div>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-set-lang="pt" aria-pressed="false">PT</button>
+        </div>
+      </div>
+    </nav>
+
+    <header id="top" class="wrap">
+      <div class="hero">
+        <svg class="noise" id="noise" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1072 380" aria-hidden="true"></svg>
+        <svg class="shield" id="shield" width="190" height="222" aria-hidden="true"></svg>
+        <h1>
+          <span class="en">Smarter drafts.<br />Zero cheats.</span>
+          <span class="pt">Draft melhor.<br />Sem trapaça.</span>
+        </h1>
+        <p>
+          <span class="en">DraftIQ is a lightweight Windows companion for League of Legends champion select: it follows your draft live, suggests champions for your role with clear reasons and adapts your build to the enemy team.</span>
+          <span class="pt">O DraftIQ é um app leve para Windows que acompanha a sua seleção de campeões no League of Legends: segue o draft ao vivo, sugere campeões para a sua rota com motivos claros e adapta a build ao time inimigo.</span>
+        </p>
+        <div class="actions">
+          <span class="btn dark" aria-disabled="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" /></svg>
+            <span class="en">Download for Windows</span><span class="pt">Baixar para Windows</span>
+            <span class="badge"><span class="en">soon</span><span class="pt">em breve</span></span>
+          </span>
+          <a class="btn light" href="#how"><span class="en">How it works</span><span class="pt">Como funciona</span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="shot">
+      <img src="assets/draft.png" alt="DraftIQ draft screen: your team, enemy team, bans and champion suggestions" />
+    </div>
+
+    <main class="wrap">
+      <section id="features">
+        <div class="eyebrow"><span class="en">Features</span><span class="pt">Recursos</span></div>
+        <h2><span class="en">Everything you need before the game starts</span><span class="pt">Tudo o que você precisa antes da partida</span></h2>
+        <p class="lead">
+          <span class="en">DraftIQ works only during champion select and after it — it never touches the game itself.</span>
+          <span class="pt">O DraftIQ trabalha só na seleção de campeões e depois dela — nunca mexe no jogo em si.</span>
+        </p>
+        <div class="grid g4">
+          <div class="card">
+            <div class="ico">⚔️</div>
+            <h3><span class="en">Live draft</span><span class="pt">Draft ao vivo</span></h3>
+            <p><span class="en">Picks, bans, positions, phase and timer of your own champion select, updated in real time.</span><span class="pt">Picks, bans, posições, fase e timer da sua seleção de campeões, em tempo real.</span></p>
+          </div>
+          <div class="card">
+            <div class="ico">💡</div>
+            <h3><span class="en">Picks with reasons</span><span class="pt">Picks com motivo</span></h3>
+            <p><span class="en">Suggestions for your role: counters, synergy with your team and what your comp is missing.</span><span class="pt">Sugestões para a sua rota: counters, sinergia com o seu time e o que falta na comp.</span></p>
+          </div>
+          <div class="card">
+            <div class="ico">🛠️</div>
+            <h3><span class="en">Build for this draft</span><span class="pt">Build para este draft</span></h3>
+            <p><span class="en">Items, runes, skill order and spells for the current patch, adjusted to the enemy team.</span><span class="pt">Itens, runas, habilidades e feitiços do patch atual, ajustados ao time inimigo.</span></p>
+          </div>
+          <div class="card">
+            <div class="ico">🪶</div>
+            <h3><span class="en">Featherweight</span><span class="pt">Levíssimo</span></h3>
+            <p><span class="en">~2 MB installer and ~30 MB of RAM. Built with Rust + Tauri, not Electron.</span><span class="pt">Instalador de ~2 MB e ~30 MB de RAM. Feito em Rust + Tauri, não Electron.</span></p>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <div class="ico">🧭</div>
+            <h3><span class="en">No login, no password</span><span class="pt">Sem login, sem senha</span></h3>
+            <p><span class="en">DraftIQ recognizes you from the League client already open on your PC. It never asks for your Riot account.</span><span class="pt">O DraftIQ reconhece você pelo cliente do LoL já aberto no seu PC. Nunca pede a sua conta Riot.</span></p>
+          </div>
+          <div class="card cs">
+            <div class="ico">🎯</div>
+            <h3><span class="en">Also for Counter-Strike 2</span><span class="pt">Também para Counter-Strike 2</span></h3>
+            <p><span class="en">Patch notes in plain words, the best weapons of the current patch and your stats.</span><span class="pt">Patch notes resumidos, as melhores armas do patch e as suas estatísticas.</span></p>
+            <span class="chip cs"><span class="en">Coming soon</span><span class="pt">Em breve</span></span>
+          </div>
+        </div>
+        <div class="pics">
+          <img src="assets/home.png" alt="DraftIQ home screen" loading="lazy" />
+          <img src="assets/cs.png" alt="DraftIQ Counter-Strike 2 screen" loading="lazy" />
+        </div>
+      </section>
+
+      <section id="how">
+        <div class="eyebrow"><span class="en">How it works</span><span class="pt">Como funciona</span></div>
+        <h2><span class="en">Official data only</span><span class="pt">Só dados oficiais</span></h2>
+        <p class="lead">
+          <span class="en">DraftIQ combines three official sources. Nothing is scraped from third-party stats sites.</span>
+          <span class="pt">O DraftIQ junta três fontes oficiais. Nada é copiado de sites de estatísticas de terceiros.</span>
+        </p>
+        <div class="grid g3 steps">
+          <div class="card step">
+            <h3 style="margin-top: 0"><span class="en">Your client, locally</span><span class="pt">O seu cliente, localmente</span></h3>
+            <p><span class="en">With the League client open, DraftIQ reads your own champion select through the client's local API on your PC (127.0.0.1). It only reads — it never clicks, picks or bans for you.</span><span class="pt">Com o cliente do LoL aberto, o DraftIQ lê a sua seleção de campeões pela API local do cliente no seu PC (127.0.0.1). Só lê — nunca clica, escolhe ou bane por você.</span></p>
+          </div>
+          <div class="card step">
+            <h3 style="margin-top: 0"><span class="en">Riot Games API</span><span class="pt">Riot Games API</span></h3>
+            <p><span class="en">A separate collector reads recent high-elo ranked solo/duo matches (League-V4, Match-V5) from KR, EUW, NA, BR and VN and keeps only anonymous aggregates per patch: win rates, lane matchups and synergies.</span><span class="pt">Um coletor separado lê partidas ranqueadas solo/duo recentes de elo alto (League-V4, Match-V5) da KR, EUW, NA, BR e VN e guarda só agregados anônimos por patch: win rates, confrontos de rota e sinergias.</span></p>
+          </div>
+          <div class="card step">
+            <h3 style="margin-top: 0"><span class="en">Data Dragon</span><span class="pt">Data Dragon</span></h3>
+            <p><span class="en">Champion names, images and the current patch come from Riot's official Data Dragon CDN, cached on your PC.</span><span class="pt">Nomes, imagens dos campeões e o patch atual vêm do Data Dragon, a CDN oficial da Riot, com cache no seu PC.</span></p>
+          </div>
+        </div>
+        <p class="lead" style="margin-top: 20px; font-size: 14px">
+          <span class="en">The app downloads only the aggregated data file. The Riot API key stays on the collector and is never shipped inside DraftIQ.</span>
+          <span class="pt">O app baixa só o arquivo de dados agregados. A chave da Riot API fica no coletor e nunca vai dentro do DraftIQ.</span>
+        </p>
+      </section>
+
+      <section id="fair-play">
+        <div class="eyebrow">Fair play</div>
+        <h2><span class="en">Built to follow Riot's rules</span><span class="pt">Feito para seguir as regras da Riot</span></h2>
+        <div class="rows">
+          <div class="row"><div><b><span class="en">No memory reading, no injection</span><span class="pt">Não lê memória, não injeta código</span></b><span><span class="en">DraftIQ never touches the game process. It only talks to official APIs.</span><span class="pt">O DraftIQ nunca mexe no processo do jogo. Só conversa com APIs oficiais.</span></span></div><i class="tog"></i></div>
+          <div class="row"><div><b><span class="en">No automation</span><span class="pt">Nenhuma automação</span></b><span><span class="en">Every pick, ban and purchase is yours. DraftIQ only recommends.</span><span class="pt">Todo pick, ban e compra é seu. O DraftIQ só recomenda.</span></span></div><i class="tog"></i></div>
+          <div class="row"><div><b><span class="en">No de-anonymization</span><span class="pt">Não revela identidades</span></b><span><span class="en">We never reveal or look up the names of teammates or opponents in ranked champion select.</span><span class="pt">Nunca revelamos nem buscamos nomes de aliados ou inimigos na seleção ranqueada.</span></span></div><i class="tog"></i></div>
+          <div class="row"><div><b><span class="en">No hidden information</span><span class="pt">Nada de informação escondida</span></b><span><span class="en">DraftIQ only shows what the client already shows you, plus public statistics.</span><span class="pt">O DraftIQ só mostra o que o cliente já mostra, mais estatísticas públicas.</span></span></div><i class="tog"></i></div>
+        </div>
+      </section>
+
+      <section id="privacy">
+        <div class="eyebrow"><span class="en">Privacy policy</span><span class="pt">Política de privacidade</span></div>
+        <h2><span class="en">Your data stays on your PC</span><span class="pt">Os seus dados ficam no seu PC</span></h2>
+        <div class="policy">
+          <div class="en">
+            <h3>What DraftIQ reads</h3>
+            <p>While the League client is open, DraftIQ reads your summoner name, level, current game phase and your own champion select from the client's local API. This happens only on your computer.</p>
+            <h3>What DraftIQ stores</h3>
+            <p>Your preferences and a cache of public champion data are stored locally on your PC. If you turn on the optional "record champion select" testing mode, champion select events are saved locally with names and account IDs removed.</p>
+            <h3>What DraftIQ sends</h3>
+            <p>Nothing personal. DraftIQ has no accounts, no analytics and no tracking. It only downloads public data (Data Dragon and the aggregated statistics file).</p>
+            <h3>Match data</h3>
+            <p>Statistics are built from public ranked matches obtained through the Riot Games API and stored only as anonymous aggregates (champion, position, win/loss). No player names, Riot IDs or PUUIDs are kept or displayed.</p>
+            <h3>Contact</h3>
+            <p>Questions or removal requests: <a href="https://github.com/williamsimass">github.com/williamsimass</a>.</p>
+          </div>
+          <div class="pt">
+            <h3>O que o DraftIQ lê</h3>
+            <p>Com o cliente do LoL aberto, o DraftIQ lê seu nome de invocador, nível, fase atual e a sua própria seleção de campeões pela API local do cliente. Isso acontece só no seu computador.</p>
+            <h3>O que o DraftIQ guarda</h3>
+            <p>Suas preferências e um cache de dados públicos de campeões ficam no seu PC. Se você ligar o modo opcional de teste "gravar seleção de campeões", os eventos são salvos localmente, sem nomes e sem IDs de conta.</p>
+            <h3>O que o DraftIQ envia</h3>
+            <p>Nada pessoal. O DraftIQ não tem contas, analytics nem rastreamento. Ele só baixa dados públicos (Data Dragon e o arquivo de estatísticas agregadas).</p>
+            <h3>Dados de partidas</h3>
+            <p>As estatísticas vêm de partidas ranqueadas públicas obtidas pela Riot Games API e são guardadas só como agregados anônimos (campeão, posição, vitória/derrota). Nenhum nome, Riot ID ou PUUID é guardado ou exibido.</p>
+            <h3>Contato</h3>
+            <p>Dúvidas ou pedidos de remoção: <a href="https://github.com/williamsimass">github.com/williamsimass</a>.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>
+          DraftIQ isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
+        <p>Counter-Strike 2 is a trademark of Valve Corporation. DraftIQ is not affiliated with Valve.</p>
+        <p>© 2026 DraftIQ</p>
+      </div>
+    </footer>
+
+    <script>
+      // Idioma: EN por padrão, PT se o navegador estiver em português ou se o usuário escolher.
+      const root = document.documentElement;
+      const setLang = (l) => {
+        root.dataset.lang = l;
+        root.lang = l === "pt" ? "pt-BR" : "en";
+        document.querySelectorAll("[data-set-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setLang === l)));
+        try { localStorage.setItem("draftiq-lang", l); } catch {}
+      };
+      document.querySelectorAll("[data-set-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+      let saved = null;
+      try { saved = localStorage.getItem("draftiq-lang"); } catch {}
+      const browserPt = (navigator.language || "").toLowerCase().startsWith("pt");
+      setLang(saved || (browserPt ? "pt" : "en"));
+
+      // Quadradinhos do banner e escudo em pixel (os mesmos do app).
+      const NS = "http://www.w3.org/2000/svg";
+      const rect = (svg, x, y, w, h, fill, extra = {}) => {
+        const r = document.createElementNS(NS, "rect");
+        Object.entries({ x, y, width: w, height: h, fill, ...extra }).forEach(([k, v]) => r.setAttribute(k, v));
+        svg.appendChild(r);
+      };
+      const noise = document.getElementById("noise");
+      for (let i = 0; i < 70; i++) {
+        const r = (n) => (((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1) + 1) % 1;
+        rect(noise, Math.floor(r(1) * 76) * 14, Math.floor(r(2) * 27) * 14, 12, 12, "#fff", { rx: 1.5, opacity: (0.05 + r(3) * 0.1).toFixed(3) });
+      }
+      const SHIELD = ["aaaaaaaaaaaa", "abbbbbbbbbba", "abccccccccba", "abccddddccba", "abcdccccdcba", "abcdcddcdcba", "abcdcddcdcba", "abcdccccdcba", "abccddddccba", ".abccccccba.", ".abbccccbba.", "..abbccbba..", "...abbbba...", "....aaaa...."];
+      const pal = { a: "#0f1f4d", b: "#e8eefc", c: "#3b6ef5", d: "#ffd166" };
+      const shield = document.getElementById("shield");
+      shield.setAttribute("viewBox", "0 0 12 14");
+      SHIELD.forEach((row, y) => [...row].forEach((ch, x) => ch !== "." && rect(shield, x, y, 1.04, 1.04, pal[ch])));
+    </script>
+  </body>
+</html>
